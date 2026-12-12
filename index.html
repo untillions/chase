@@ -1,0 +1,1590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#203b35">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<title>Pokémon: Secret Santa Edition</title>
+<style>
+  :root {
+    --cream: #fff8dc;
+    --ink: #34343b;
+    --frame: #6f668d;
+    --gold: #e8cf83;
+    --green: #59bd83;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #172b2b;
+    color: #fff;
+    font-family: monospace;
+    touch-action: none;
+  }
+
+  #app {
+    height: 100dvh;
+    max-width: 520px;
+    margin: auto;
+    display: flex;
+    flex-direction: column;
+    padding: env(safe-area-inset-top) 8px env(safe-area-inset-bottom);
+    gap: 7px;
+    background: linear-gradient(#26463d,#172b2b);
+  }
+
+  header {
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 3px;
+    color: #ffe9a6;
+    text-shadow: 2px 2px #573e35;
+    font-weight: bold;
+    font-size: clamp(11px,3.2vw,15px);
+  }
+
+  #roomName {
+    font-size: 9px;
+    color: #d0e5cf;
+    text-align: right;
+  }
+
+  #gameFrame {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    border: 5px solid #d3c18b;
+    outline: 3px solid #514638;
+    border-radius: 5px;
+    overflow: hidden;
+    background: #497b53;
+    box-shadow: inset 0 0 0 3px #fff3c7;
+  }
+
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+    touch-action: none;
+  }
+
+  #hud {
+    position: absolute;
+    top: 7px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 9px;
+    color: white;
+    text-shadow: 2px 2px #25352b;
+    pointer-events: none;
+  }
+
+  #hint {
+    position: absolute;
+    bottom: 7px;
+    left: 7px;
+    right: 7px;
+    text-align: center;
+    font-size: 10px;
+    color: white;
+    text-shadow: 2px 2px #1b2d2b;
+    pointer-events: none;
+  }
+
+  #bottom {
+    min-height: 103px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+    padding: 3px 2px 7px;
+  }
+
+  #pad {
+    display: grid;
+    grid-template-columns: repeat(3,37px);
+    grid-template-rows: repeat(2,32px);
+    gap: 3px;
+  }
+
+  .pad {
+    border: 2px solid #d7c18b;
+    background: #345e64;
+    color: #fff4d0;
+    border-radius: 5px;
+    font: bold 17px monospace;
+    box-shadow: 0 3px #172b2b;
+    touch-action: none;
+  }
+
+  #up {
+    grid-column: 2;
+  }
+
+  #left {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  #down {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  #right {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  #partner img {
+    height: 72px;
+    max-width: 100%;
+    object-fit: contain;
+    image-rendering: pixelated;
+  }
+
+  #partner {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: #d3e6d6;
+    font-size: 9px;
+    line-height: 1.5;
+  }
+
+  #partner strong {
+    display: block;
+    color: #ffe9a6;
+    font-size: 13px;
+  }
+
+  #interact {
+    width: 105px;
+    height: 53px;
+    border: 3px solid #f4d98b;
+    background: #a45b43;
+    color: white;
+    border-radius: 6px;
+    font: bold 12px monospace;
+    box-shadow: 0 4px #57382e;
+  }
+
+  .layer {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    background: rgba(12,25,27,.83);
+  }
+
+  .card {
+    width: 100%;
+    max-width: 400px;
+    padding: 16px;
+    background: #fff7d9;
+    color: #34343b;
+    border: 5px solid #b39b62;
+    box-shadow: 0 5px #172b2b;
+    border-radius: 5px;
+    text-align: center;
+  }
+
+  .card h1,
+  .card h2 {
+    margin: 0 0 9px;
+    color: #64567b;
+    text-shadow: 2px 2px #d8cba6;
+  }
+
+  .card p {
+    font-size: 12px;
+    line-height: 1.55;
+  }
+
+  .card .sub {
+    font-size: 9px;
+    color: #6d6a60;
+  }
+
+  .card button {
+    width: 100%;
+    margin-top: 8px;
+    padding: 12px 8px;
+    border: 3px solid #514638;
+    border-radius: 4px;
+    background: #477f63;
+    color: white;
+    font: bold 12px monospace;
+    box-shadow: 0 3px #29483b;
+  }
+
+  #dialogue {
+    position: absolute;
+    z-index: 4;
+    display: none;
+    left: 5px;
+    right: 5px;
+    bottom: 5px;
+    min-height: 66px;
+    background: #fff8df;
+    color: #34343b;
+    border: 4px solid #a78e59;
+    box-shadow: 0 4px #172b2b;
+    border-radius: 4px;
+    padding: 8px 11px 16px;
+    font-size: 11px;
+    line-height: 1.45;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  #dialogueText {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    min-height: 32px;
+    padding-right: 3px;
+  }
+
+  #dialogueArrow {
+    position: absolute;
+    right: 9px;
+    bottom: 2px;
+    color: #5b536d;
+    font-size: 12px;
+    line-height: 12px;
+    animation: arrowPulse .8s steps(2,end) infinite;
+  }
+
+  @keyframes arrowPulse {
+    50% {
+      transform: translateY(2px);
+      opacity: .45;
+    }
+  }
+
+  #battle {
+    display: none;
+    background: rgba(10,20,24,.94);
+  }
+
+  .battleCard {
+    width: 100%;
+    max-width: 450px;
+    background: #f9f5df;
+    color: #45434a;
+    border: 5px solid #69617e;
+    padding: 5px;
+    box-shadow: 0 0 0 3px #272333;
+  }
+
+  #battlefield {
+    height: clamp(245px,42vh,365px);
+    position: relative;
+    overflow: hidden;
+    background: repeating-linear-gradient(0deg,#c8f4c2 0 9px,#d8f8d1 9px 18px,#c5efbd 18px 22px);
+  }
+
+  .platform {
+    position: absolute;
+    border-radius: 50%;
+    background: #83d987;
+    border: 8px solid #a8ed6f;
+    box-shadow: inset 0 -8px rgba(36,128,70,.12);
+  }
+
+  #enemyPlatform {
+    width: 57%;
+    height: 29%;
+    top: 31%;
+    right: -3%;
+  }
+
+  #playerPlatform {
+    width: 55%;
+    height: 26%;
+    bottom: 0;
+    left: -4%;
+  }
+
+  .status {
+    position: absolute;
+    background: #fffde8;
+    border: 4px solid #3d4541;
+    border-radius: 8px;
+    box-shadow: 4px 5px #688578;
+    padding: 7px 10px;
+    color: #4a4b4b;
+    min-width: 44%;
+    font-weight: bold;
+  }
+
+  .status:before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border: 2px solid #d6cfa7;
+    border-radius: 4px;
+    pointer-events: none;
+  }
+
+  #enemyStatus {
+    top: 7%;
+    left: 5%;
+  }
+
+  #playerStatus {
+    right: 5%;
+    bottom: 5%;
+  }
+
+  .statusTop {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: clamp(12px,3.5vw,17px);
+    letter-spacing: -1px;
+  }
+
+  .gender {
+    color: #ee766e;
+  }
+
+  .hpRow {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 5px;
+  }
+
+  .hpLabel {
+    font-size: 8px;
+    color: #d18d42;
+  }
+
+  .hpOuter {
+    height: 9px;
+    flex: 1;
+    background: #e5e2d1;
+    border: 2px solid #696c5c;
+    border-radius: 2px;
+    padding: 1px;
+  }
+
+  .hpInner {
+    height: 100%;
+    width: 100%;
+    background: #59ce88;
+  }
+
+  .sprite {
+    position: absolute;
+    z-index: 2;
+    object-fit: contain;
+    image-rendering: pixelated;
+    filter: drop-shadow(2px 3px 0 rgba(0,0,0,.18));
+  }
+
+  #enemySprite {
+    width: 36%;
+    height: 34%;
+    top: 23%;
+    right: 9%;
+  }
+
+  #playerSprite {
+    width: 37%;
+    height: 39%;
+    bottom: 0;
+    left: 8%;
+  }
+
+  #battleBottom {
+    display: block;
+    margin-top: 5px;
+  }
+
+  #battleText {
+    display: none;
+  }
+
+  #moveGrid {
+    width: 100%;
+    background: #fff;
+    border: 4px solid #817895;
+    padding: 7px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+
+  .move {
+    border: 0;
+    background: white;
+    color: #4c4b50;
+    font: bold 12px monospace;
+    text-align: left;
+    padding: 7px 4px;
+    min-height: 35px;
+  }
+
+  .move.active {
+    color: #d64b30;
+  }
+
+  #moveInfo {
+    grid-column: 1/-1;
+    border-top: 2px solid #ddd6bd;
+    padding: 4px 2px 0;
+    font-size: 9px;
+    color: #d54a2f;
+    text-align: center;
+  }
+
+  #moveInfo span {
+    color: #555;
+  }
+
+  #result {
+    display: none;
+  }
+
+  @media(max-height:650px) {
+    #bottom {
+      min-height: 85px;
+    }
+    #pad {
+      grid-template-columns: repeat(3,32px);
+      grid-template-rows: repeat(2,28px);
+    }
+    #interact {
+      height: 46px;
+    }
+    #battlefield {
+      height: 235px;
+    }
+    .card {
+      padding: 11px;
+    }
+    .card p {
+      margin: 6px 0;
+    }
+  }
+
+  * {
+    font-family: 'Press Start 2P',monospace!important;
+  }
+
+  header {
+    font-size: 10px;
+  }
+
+  #hud,
+  #hint,
+  #partner {
+    font-size: 7px;
+  }
+
+  #partner strong {
+    font-size: 10px;
+  }
+
+  #interact {
+    font-size: 9px;
+  }
+
+  .card p {
+    font-size: 9px;
+    line-height: 1.7;
+  }
+
+  .card button {
+    font-size: 10px;
+  }
+
+  .card h1 {
+    font-size: 16px;
+  }
+
+  .card h2 {
+    font-size: 10px;
+  }
+
+  #dialogue {
+    font-size: 10px;
+    line-height: 1.8;
+    border-color: #3a3f58;
+    box-shadow: inset 0 0 0 3px #c8c8d8,0 4px #172b2b;
+  }
+
+  #dialogueText {
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+  }
+
+  #battlefield {
+    image-rendering: pixelated;
+  }
+
+  .statusTop {
+    font-size: 9px;
+  }
+
+  .hpInner {
+    transition: width .7s steps(14);
+  }
+
+  .sprite {
+    transition: transform .6s steps(8),opacity .5s;
+  }
+
+  #enemyTrainer {
+    width: 40%;
+    height: 40%;
+    top: 14%;
+    right: 8%;
+  }
+
+  #playerTrainer {
+    width: 44%;
+    height: 48%;
+    bottom: 0;
+    left: 6%;
+  }
+
+  .offR {
+    transform: translateX(140%);
+  }
+
+  .offL {
+    transform: translateX(-140%);
+  }
+
+  .faint {
+    transform: translateY(70%);
+    opacity: 0;
+  }
+
+  .hidden,
+  .hide {
+    visibility: hidden;
+  }
+
+  .hit {
+    animation: hit .3s steps(2) 3;
+  }
+
+  @keyframes hit {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  #battleBottom {
+    position: relative;
+    height: 96px;
+    margin-top: 5px;
+  }
+
+  #battleText {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    border: 4px solid #3a3f58;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 3px #c8c8d8;
+    padding: 14px;
+    font-size: 10px;
+    line-height: 2;
+    color: #383838;
+    text-shadow: 1px 1px #c0c0c0;
+    cursor: pointer;
+  }
+
+  #moveGrid {
+    position: absolute;
+    inset: 0;
+    display: none;
+    border: 4px solid #3a3f58;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 3px #c8c8d8;
+    background: #fff;
+    padding: 8px;
+  }
+
+  .move {
+    position: relative;
+    padding-left: 16px;
+    font-size: 9px;
+    background: transparent;
+  }
+
+  .move.active:before {
+    content: '▶';
+    position: absolute;
+    left: 2px;
+    color: #383838;
+  }
+
+  .move.active {
+    color: #383838;
+  }
+
+  @font-face {
+    font-family: 'Press Start 2P';
+    src: local('Press Start 2P'),url(assets/fonts/PressStart2P-Regular.ttf);
+  }
+
+  #dialogue {
+    height: 78px;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  #dialogueText {
+    height: 38px;
+    overflow: hidden;
+  }
+
+  #enemySprite {
+    top: auto;
+    bottom: 51%;
+    right: 11%;
+    width: auto;
+    max-width: 42%;
+    object-position: center bottom;
+  }
+
+  #playerSprite {
+    top: auto;
+    bottom: 5%;
+    left: 13%;
+    width: auto;
+    max-width: 44%;
+    object-position: center bottom;
+  }
+
+  @media(max-height:650px) {
+    #battlefield {
+      height: 215px;
+    }
+  }
+
+  header {
+    justify-content: center;
+    text-align: center;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  #hud span,
+  #hint {
+    background: rgba(10,25,25,.45);
+    padding: 3px 6px;
+    border-radius: 3px;
+  }
+
+  #hud {
+    font-size: 11px;
+    justify-content: flex-start;
+  }
+
+  #hint {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    bottom: 6px;
+    font-size: 9px;
+    white-space: nowrap;
+  }
+
+  #partner {
+    flex-direction: column;
+    gap: 3px;
+    line-height: 1.4;
+  }
+
+  #partner img {
+    height: 58px;
+  }
+
+  #partnerLabel {
+    font-size: 7px;
+    color: #d3e6d6;
+  }
+
+  #partnerLabel b {
+    display: block;
+    font-size: 11px;
+    color: #ffe9a6;
+    margin-top: 2px;
+  }
+
+  #playerSprite {
+    left: calc(13% - 16px);
+  }
+
+  @media(max-height:660px) {
+    #app {
+      gap: 5px;
+    }
+    header {
+      height: 24px;
+    }
+    #bottom {
+      min-height: 80px;
+      padding: 2px 2px 4px;
+    }
+    #partner img {
+      height: 46px;
+    }
+    #partnerLabel {
+      font-size: 6px;
+    }
+    #partnerLabel b {
+      font-size: 9px;
+    }
+    #battlefield {
+      height: 230px;
+    }
+    #battleBottom {
+      height: 84px;
+    }
+  }
+  </style>
+</head>
+<body>
+<div id="app">
+<header><span id="title">POKÉMON: SECRET SANTA EDITION</span></header>
+<div id="gameFrame">
+<canvas id="world" width="320" height="448"></canvas>
+<div id="hud"><span id="stage">FOREST ENTRANCE</span></div>
+<div id="hint">Swipe to move • approach a trainer to interact</div>
+<div id="dialogue"></div>
+<div class="layer" id="intro"><div class="card"><h1>POKÉDEX</h1><h2>SECRET SANTA EDITION</h2><p class="sub">Swipe to move Chase, or use the directional pad. Walk close to a trainer and tap INTERACT.</p><button id="start">START ADVENTURE</button></div></div>
+<div class="layer" id="battle"><div class="battleCard">
+<div id="battlefield">
+<div class="platform" id="enemyPlatform"></div><div class="platform" id="playerPlatform"></div>
+<div class="status hide" id="enemyStatus"><div class="statusTop"><span id="enemyName">BULBASAUR <b class="gender">♂</b></span><span id="enemyLevel">Lv. 10</span></div><div class="hpRow"><span class="hpLabel">HP</span><div class="hpOuter"><div class="hpInner" id="enemyHP"></div></div></div></div>
+<img class="sprite hidden" id="enemySprite" alt="Opponent Pokémon">
+<div class="status hide" id="playerStatus"><div class="statusTop"><span>PIKACHU <b class="gender">♂</b></span><span>Lv. 15</span></div><div class="hpRow"><span class="hpLabel">HP</span><div class="hpOuter"><div class="hpInner" id="playerHP"></div></div></div><div style="text-align:right;font-size:10px;margin-top:3px" id="hpNumbers">40 / 40</div></div>
+<img class="sprite hidden" id="playerSprite" alt="Pikachu"><img class="sprite" id="enemyTrainer" alt=""><img class="sprite" id="playerTrainer" alt="">
+</div>
+<div id="battleBottom"><div id="battleText"></div><div id="moveGrid"><button class="move active" data-move="thunderbolt">THUNDERBOLT</button><button class="move" data-move="quickattack">QUICK ATTACK</button><button class="move" data-move="irontail">IRON TAIL</button><button class="move" data-move="tailwhip">TAIL WHIP</button></div></div>
+</div></div>
+<div class="layer" id="result"><div class="card"><h1 id="resultHeading">VICTORY!</h1><p id="resultCopy"></p><button id="resultButton">CONTINUE</button></div></div>
+</div>
+<div id="bottom"><div id="pad"><button class="pad" id="up">▲</button><button class="pad" id="left">◀</button><button class="pad" id="down">▼</button><button class="pad" id="right">▶</button></div><div id="partner"><img id="partnerImg" alt="Pikachu"><div id="partnerLabel"></div></div><button id="interact">INTERACT</button></div>
+</div>
+<script src="assets/dialogue.js"></script>
+<script>
+    (() => {
+      const $ = id => document.getElementById(id), canvas = $('world'), ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      const rooms = [{ name: 'FOREST ENTRANCE', theme: 'forest', pair: [{ name: 'Lori', pokemon: 'Bulbasaur', id: 1,
+         type: 'GRASS', level: 10, gender: 'F' }, { name: 'Andi', pokemon: 'Treecko', id: 252, type: 'GRASS', level: 10,
+         gender: 'M' }] }, { name: 'ANCIENT RUINS', theme: 'ruins', pair: [{ name: 'Granny', pokemon: 'Squirtle',
+         id: 7, type: 'WATER', level: 11, gender: 'F' }, { name: 'Ray', pokemon: 'Mudkip', id: 258, type: 'WATER',
+         level: 11, gender: 'M' }] }, { name: 'CRYSTAL CAVERN', theme: 'cave', pair: [{ name: 'Day', pokemon: 'Charmander',
+         id: 4, type: 'FIRE', level: 12, gender: 'F' }, { name: 'Tori', pokemon: 'Torchic', id: 255, type: 'FIRE',
+         level: 12, gender: 'F' }] }];
+      const colors = { Lori: '#c65b5b', Andi: '#5e9a65', Granny: '#9b76a8', Ray: '#557ca8', Day: '#d69a43', Tori: '#b96b4c',
+         Aaron: '#6851a0' };
+      const REMOTE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-iii/firered-leafgreen/',
+         pokemonBase = 'assets/pokemon/';
+      let room = 0, completed = 0, defeated = [], player = { x: 4, y: 11 }, currentEnemy = null, playerHP = 40,
+         enemyHP = 25, movePP = { thunderbolt: 15, quickattack: 30, irontail: 15, tailwhip: 30 }, selectedMove = 'thunderbolt',
+         battleBusy = false;
+      const tile = 32, cols = 10, rows = 14, blocked = new Set();
+
+      function url(id, side) {
+        return pokemonBase + side + '/' + id + '.png'
+      }
+      const DL = window.DIALOGUE || {}, fmt = (t, v = {}) => t.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'),
+         dl = (k, v) => (DL[k] || ['[' + k + ']']).map(t => fmt(t, v)), d1 = (k, v) => dl(k, v)[0], dc = (k, v) => dl(k, v).join('<br><br>');
+      let curObs = [], RC = {}, lastDir = 0, stepCt = 0, moving = false, walkT = 0;
+      const CI = new Image();
+      CI.onload = () => draw();
+      CI.src = 'assets/overworld/Chase.png';
+
+      function makeLayout() {
+        blocked.clear();
+        for (let x = 0; x < cols; x++) {
+          blocked.add(`${x},0`);
+          blocked.add(`${x},13`)
+        }
+        for (let y = 0; y < rows; y++) {
+          blocked.add(`0,${y}`);
+          blocked.add(`9,${y}`)
+        }
+        const obs = room === 0 ? [[2, 3], [2, 4], [7, 3], [7, 4], [3, 8], [6, 8], [1, 9], [8, 9]] : room === 1 ? [[2,
+           3], [3, 3], [6, 3], [7, 3], [2, 8], [7, 8], [4, 6], [5, 6]] : [[2, 3], [7, 3], [2, 4], [7, 4], [4, 7],
+           [5, 7], [1, 9], [8, 9]];
+        curObs = obs;
+        obs.forEach(([x, y]) => blocked.add(`${x},${y}`))
+      }
+
+      function trainers() {
+        return rooms[room].pair.map((p, i) => ({ ...p, x: i ? 7 : 2, y: 5 }))
+      }
+      const TR = ["................", ".....cccccc.....", "....cccccccc....", "...cccccccccc...", "...cssssssssc...",
+         "...sesssssses...", "....ssssssss....", ".....ssssss.....", "...tttttttttt...", "..stttttttttts..", "..stttttttttts..",
+         "..stttttttttts..", "...pppppppppp...", "...pppp..pppp...", "...pppp..pppp...", "..bbbbb..bbbbb.."];
+      const SP = { Lori: ['#7a4a2a', '#d85a5a', '#384c78', 1], Andi: ['#3a2a20', '#58a860', '#384c78', 0], Granny: ['#e8e8e8',
+         '#a878b8', '#584868', 1], Ray: ['#282828', '#5880c0', '#404858', 0], Day: ['#d89030', '#e0a040', '#384c78',
+         1], Tori: ['#8a3a20', '#c8704c', '#384c78', 1], Aaron: ['#383050', '#6850a0', '#282838', 0], Chase: ['#d83830',
+         '#3868c8', '#384c78', 0] }, tc = {};
+
+      function trCanvas(n, back) {
+        const k = n + (back ? 1 : 0);
+        if (tc[k]) return tc[k];
+        const [h, t, p, l] = SP[n], pal = { c: h, s: '#f8c898', e: '#202020', t, p, b: '#303030' };
+        let rows = TR.map((r, i) => l && i > 3 && i < 9 ? r.slice(0, 2) + 'c' + r.slice(3, 13) + 'c' + r.slice(14) : r);
+        if (back) rows = rows.map((r, i) => i > 3 && i < 8 ? r.replace(/[se]/g, 'c') : r);
+        const c = document.createElement('canvas');
+        c.width = c.height = 16;
+        const g = c.getContext('2d');
+        rows.forEach((r, y) => [...r].forEach((ch, x) => {
+          if (pal[ch]) {
+            g.fillStyle = pal[ch];
+            g.fillRect(x, y, 1, 1)
+          }
+        }));
+        return tc[k] = c
+      }
+
+      function T(c, x, y, s, k, n) {
+        const R = (a, b, w, h, f) => {
+          c.fillStyle = f;
+          c.fillRect(x + a * s, y + b * s, w * s, h * s)
+        }, h = (Math.imul(n + 1, 2654435761) >>> 0) % 97;
+        const K = { forestF: () => {
+          R(0, 0, 16, 16, '#88d068');
+          [[2, 3], [9, 6], [5, 11], [12, 13]].forEach(([a, b]) => {
+            R(a, b, 3, 1, '#58a840');
+            R(a + 1, b - 1, 1, 1, '#58a840')
+          });
+          if (h % 7 == 0) {
+            R(6, 6, 2, 2, '#f8f8f8');
+            R(7, 7, 1, 1, '#f8d038')
+          } else if (h % 4 == 0) for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
+            R(i * 4 + 1, j * 4 + 1, 1, 2, '#48a038');
+            R(i * 4 + 3, j * 4 + 1, 1, 2, '#48a038')
+          }
+        }, forestW: () => {
+          R(0, 0, 16, 16, '#287840');
+          R(1, 1, 14, 6, '#38a050');
+          R(3, 2, 4, 2, '#68c868');
+          R(0, 8, 16, 8, '#206030');
+          R(2, 9, 12, 5, '#2c7c44');
+          R(7, 13, 2, 3, '#503820')
+        }, ruinsF: () => {
+          R(0, 0, 16, 16, '#e0d0a0');
+          R(0, 7, 16, 1, '#b8a070');
+          R(0, 15, 16, 1, '#b8a070');
+          R(7, 0, 1, 7, '#b8a070');
+          R(3, 8, 1, 7, '#b8a070');
+          R(11, 8, 1, 7, '#b8a070');
+          R(1, 1, 2, 1, '#f0e4c0');
+          if (h % 6 == 0) R(9, 3, 3, 1, '#988058')
+        }, ruinsW: () => {
+          R(0, 0, 16, 16, '#908068');
+          R(0, 0, 16, 2, '#b0a088');
+          R(0, 7, 16, 1, '#605040');
+          R(0, 15, 16, 1, '#605040');
+          R(7, 0, 1, 7, '#605040');
+          R(3, 8, 1, 7, '#605040');
+          R(11, 8, 1, 7, '#605040')
+        }, caveF: () => {
+          R(0, 0, 16, 16, '#a8a0b8');
+          R(3, 4, 2, 1, '#8880a0');
+          R(10, 10, 2, 1, '#8880a0');
+          R(7, 13, 1, 1, '#c8c8d8');
+          if (h % 9 == 0) {
+            R(5, 5, 2, 3, '#88d8e8');
+            R(6, 4, 1, 1, '#d8f8ff')
+          }
+        }, caveW: () => {
+          R(0, 0, 16, 16, '#505878');
+          R(0, 0, 16, 4, '#707898');
+          R(2, 6, 5, 3, '#404868');
+          R(9, 10, 5, 4, '#404868');
+          R(1, 13, 3, 1, '#687090')
+        }
+        };
+        K[k]()
+      }
+
+      function bgURL(th) {
+        const c = document.createElement('canvas');
+        c.width = 240;
+        c.height = 160;
+        const g = c.getContext('2d');
+        for (let y = 0; y < 10; y++) for (let x = 0; x < 15; x++) T(g, x * 16, y * 16, 1, th + (y < 4 ? 'W' : 'F'), x * 7 + y * 13);
+        g.fillStyle = 'rgba(0,0,0,.18)';
+        g.fillRect(0, 56, 240, 8);
+        return c.toDataURL()
+      }
+      const TI = {};
+      ['Lori', 'Andi', 'Granny', 'Ray', 'Day', 'Tori', 'Aaron'].forEach(n => {
+        const i = new Image();
+        i.onload = () => draw();
+        i.src = `assets/overworld/${n}.png`;
+        TI[n] = i
+      });
+
+      function facing(x, y) {
+        const dx = player.x - x, dy = player.y - y;
+        return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 2) : (dy < 0 ? 3 : 0)
+      }
+
+      function pixelTrainer(x, y, name) {
+        let px = x * tile, py = y * tile, im = TI[name];
+        ctx.fillStyle = 'rgba(0,0,0,.25)';
+        ctx.beginPath();
+        ctx.ellipse(px + 16, py + 29, 10, 4, 0, 0, 7);
+        ctx.fill();
+        if (im && im.complete && im.naturalWidth) ctx.drawImage(im, 0, facing(x, y) * 64, 64, 64, px - 12, py - 20, 56, 56);
+        else ctx.drawImage(trCanvas(name), px, py, 32, 32);
+        ctx.font = 'bold 8px monospace';
+        let w = ctx.measureText(name).width + 8;
+        ctx.fillStyle = '#203438';
+        ctx.fillRect(px + 16 - w / 2, py - 21, w, 10);
+        ctx.fillStyle = '#fff4d1';
+        ctx.textAlign = 'center';
+        ctx.fillText(name, px + 16, py - 13);
+        ctx.textAlign = 'left'
+      }
+      const hs = (a, b = 0) => {
+        let h = Math.imul(a + 1, 374761393) ^ Math.imul(b + 7, 668265263);
+        h = Math.imul(h ^ h >>> 13, 1274126177);
+        h ^= h >>> 16;
+        return (h >>> 0) % 1024 / 1024
+      };
+
+      function blob(g, cx, cy, rx, ry, c) {
+        for (let k = 0; k < 3; k++) {
+          const sx = rx - k * 3.5, sy = ry - k * 3.5;
+          if (sx <= 0 || sy <= 0) break;
+          g.fillStyle = c[k];
+          for (let y = -sy; y <= sy; y += 2) {
+            const w = Math.sqrt(1 - (y / sy) ** 2) * sx;
+            g.fillRect(Math.round(cx - k * 2.5 - w), Math.round(cy - k * 3 + y), Math.round(w * 2), 2)
+          }
+        }
+      }
+
+      function roomCanvas() {
+        const key = Math.min(room, 2);
+        if (RC[key]) return RC[key];
+        const th = rooms[key].theme, c = document.createElement('canvas');
+        c.width = 320;
+        c.height = 448;
+        const g = c.getContext('2d');
+        const R = (x, y, w, h, f) => {
+          g.fillStyle = f;
+          g.fillRect(x, y, w, h)
+        }, poly = (p, f) => {
+          g.fillStyle = f;
+          g.beginPath();
+          p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+          g.fill()
+        }, sh = (x, y, r) => {
+          g.fillStyle = 'rgba(0,0,0,.25)';
+          g.beginPath();
+          g.ellipse(x, y, r, r * .35, 0, 0, 7);
+          g.fill()
+        }, e2 = v => Math.round(v / 2) * 2, at = i => [40 + hs(i, 3) * 240, 40 + hs(i, 7) * 368];
+        const PAL = { forest: ['#6fae50', '#78b858', '#82c260', '#8acb68'], ruins: ['#e6cd92', '#dfc386', '#ebd59d',
+           '#d8bb7a'], cave: ['#7d7a92', '#868399', '#74718a', '#8f8ca3'] }[th];
+        for (let y = 0; y < 224; y++) for (let x = 0; x < 160; x++) R(x * 2, y * 2, 2, 2, PAL[((hs(x >> 2, y >> 2) * 2 + hs(x, y) * 2) | 0) % 4]);
+        let wall, obst;
+        if (th === 'forest') {
+          for (let y = 0; y < 448; y += 2) {
+            const ct = 160 + Math.sin(y / 38) * 22, hw = 24 + hs(y) * 5;
+            for (let x = e2(ct - hw); x < ct + hw; x += 2) R(x, y, 2, 2, ['#c9a86e', '#d3b27a', '#bf9d64'][hs(x, y) * 3 | 0]);
+            R(e2(ct - hw) - 2, y, 2, 2, '#4f9a3a');
+            R(e2(ct + hw), y, 2, 2, '#4f9a3a')
+          }
+          for (let i = 0; i < 110; i++) {
+            const [x, y] = at(i), X = e2(x), Y = e2(y);
+            R(X, Y, 2, 4, '#4a9638');
+            R(X + 2, Y + 2, 2, 2, '#5aa844');
+            R(X - 2, Y + 2, 2, 2, '#5aa844')
+          }
+          for (let i = 0; i < 46; i++) {
+            const [x, y] = at(i + 200), f = ['#ffffff', '#ffe066', '#ff9ec0', '#c7a6ff'][i % 4], X = e2(x), Y = e2(y);
+            [[0, 0], [-2, 0], [2, 0], [0, -2], [0, 2]].forEach(([a, b]) => R(X + a, Y + b, 2, 2, f));
+            R(X, Y, 2, 2, '#f0a020')
+          }
+          for (let i = 0; i < 9; i++) {
+            const [x, y] = at(i + 400), X = e2(x), Y = e2(y);
+            for (let j = 0; j < 3; j++) for (let k = 0; k < 2; k++) {
+              R(X + j * 8, Y + k * 8, 2, 6, '#3f8a30');
+              R(X + j * 8 + 2, Y + k * 8 + 2, 2, 4, '#4fa23c');
+              R(X + j * 8 - 2, Y + k * 8 + 2, 2, 4, '#4fa23c')
+            }
+          }
+          wall = (x, y) => {
+            const cx = x * 32 + 16 + (hs(x, y) * 6 - 3), cy = y * 32 + 16;
+            R(x * 32, y * 32, 32, 32, '#1f4a2b');
+            sh(cx, cy + 16, 16);
+            R(cx - 3, cy + 6, 6, 12, '#6a4a2c');
+            R(cx - 1, cy + 6, 2, 12, '#7e5b38');
+            blob(g, cx, cy - 4, 18, 16, ['#1e5a30', '#2c7a40', '#4aa656']);
+            blob(g, cx - 6, cy - 10, 5, 4, ['#6cc468', '#6cc468', '#8fe08a'])
+          };
+          obst = (x, y) => {
+            const cx = x * 32 + 16, cy = y * 32 + 16;
+            sh(cx, cy + 13, 15);
+            blob(g, cx, cy + 3, 15, 12, ['#245c30', '#38803f', '#5db058']);
+            [[-6, 0], [4, -2], [2, 5]].forEach(([a, b]) => R(cx + a, cy + b, 3, 3, '#d8404a'))
+          }
+        }
+        if (th === 'ruins') {
+          for (let i = 0; i < 46; i++) {
+            const [x, y] = at(i + 30), X = e2(x), Y = e2(y), w = 14 + (hs(i, 5) * 18 | 0);
+            for (let k = 0; k < w; k += 2) {
+              const o = e2(Math.sin(k / 5 + i) * 2);
+              R(X + k, Y + o, 2, 2, '#cdac68');
+              R(X + k, Y + 2 + o, 2, 2, '#f3e2b0')
+            }
+          }
+          for (let i = 0; i < 7; i++) {
+            const [cx, cy] = at(i + 60);
+            for (let a = 0; a < 3; a++) for (let b = 0; b < 2; b++) if (hs(i * 7 + a, b) > .35) {
+              const X = e2(cx) + a * 26, Y = e2(cy) + b * 26;
+              R(X, Y, 24, 24, '#a98c55');
+              R(X + 2, Y + 2, 20, 20, '#cdb27a');
+              R(X + 2, Y + 2, 20, 2, '#ecd9a2');
+              R(X + 4, Y + 10, 8, 2, '#b79b62')
+            }
+            blob(g, cx + 20, cy + 14, 26, 7, ['#dcc386', '#e8d29b', '#f3e4b8'])
+          }
+          for (let i = 0; i < 70; i++) {
+            const [x, y] = at(i + 90);
+            R(e2(x), e2(y), 2, 2, i % 3 ? '#b49560' : '#8f7650')
+          }
+          for (let i = 0; i < 14; i++) {
+            const [x, y] = at(i + 150), X = e2(x), Y = e2(y);
+            R(X, Y, 2, 6, '#a08a3c');
+            R(X + 2, Y + 2, 2, 4, '#bda650');
+            R(X - 2, Y + 2, 2, 4, '#bda650')
+          }
+          for (let i = 0; i < 4; i++) {
+            const [x, y] = at(i + 700), X = e2(x), Y = e2(y);
+            sh(X + 3, Y + 16, 9);
+            R(X, Y, 6, 16, '#3f8a4a');
+            R(X, Y, 2, 16, '#5fb06a');
+            R(X - 6, Y + 5, 6, 3, '#3f8a4a');
+            R(X - 6, Y + 1, 3, 6, '#3f8a4a');
+            R(X + 6, Y + 8, 6, 3, '#3f8a4a');
+            R(X + 9, Y + 3, 3, 8, '#3f8a4a')
+          }
+          const pillar = (cx, cy, b) => {
+            sh(cx, cy + 13, 15);
+            R(cx - 11, cy + 8, 22, 6, '#bfae82');
+            R(cx - 8, cy - 10, 16, 19, '#d9c9a0');
+            R(cx - 8, cy - 10, 5, 19, '#ebdfb8');
+            R(cx + 4, cy - 10, 4, 19, '#b8a77c');
+            R(cx - 2, cy - 10, 2, 19, '#c4b38a');
+            if (b) poly([[cx - 8, cy - 10], [cx - 3, cy - 16], [cx, cy - 10], [cx + 4, cy - 14], [cx + 8, cy - 10]], '#d9c9a0');
+            else {
+              R(cx - 11, cy - 15, 22, 5, '#cbb98c');
+              R(cx - 11, cy - 15, 22, 2, '#efe3bb')
+            }
+          };
+          wall = (x, y) => {
+            const X = x * 32, Y = y * 32;
+            R(X, Y, 32, 32, '#a07646');
+            blob(g, X + 16, Y + 16, 20, 18, ['#b88b55', '#cfa36a', '#e3bd84']);
+            R(X + 2, Y + 10, 28, 2, '#98703f');
+            R(X + 4, Y + 20, 24, 2, '#98703f');
+            if (hs(x, y) > .6) R(X + 8, Y + 4, 6, 2, '#f0d29a')
+          };
+          obst = (x, y) => {
+            const cx = x * 32 + 16, cy = y * 32 + 16;
+            blob(g, cx, cy + 13, 17, 5, ['#d8bd7e', '#e6cf98', '#f2e2b4']);
+            pillar(cx, cy, hs(x, y) > .45);
+            blob(g, cx + 11, cy + 11, 6, 4, ['#8f7a52', '#a89168', '#c0aa80'])
+          }
+        }
+        if (th === 'cave') {
+          for (let i = 0; i < 14; i++) {
+            const [x, y] = at(i + 90);
+            g.fillStyle = 'rgba(25,25,50,.22)';
+            g.beginPath();
+            g.ellipse(x, y, 26 + hs(i) * 20, 14 + hs(i, 2) * 10, hs(i) * 3, 0, 7);
+            g.fill()
+          }
+          for (let i = 0; i < 150; i++) {
+            const [x, y] = at(i + 120);
+            R(e2(x), e2(y), 2, 2, hs(i) > .5 ? '#a9a7be' : '#5c5a73')
+          }
+          for (let i = 0; i < 9; i++) {
+            let [x, y] = at(i + 300);
+            x = e2(x);
+            y = e2(y);
+            for (let s = 0; s < 7; s++) {
+              R(x, y, 2, 2, '#58566f');
+              x += e2(hs(i, s) * 10 - 5);
+              y += 2 + e2(hs(s, i) * 4)
+            }
+          }
+          for (let i = 0; i < 4; i++) {
+            const [x, y] = at(i + 500);
+            blob(g, x, y, 14, 6, ['#4f7aa6', '#6fa0cc', '#a9d6f0']);
+            R(e2(x) - 6, e2(y) - 4, 6, 2, '#e6f6ff')
+          }
+          wall = (x, y) => {
+            const X = x * 32, Y = y * 32;
+            R(X, Y, 32, 32, '#383c58');
+            blob(g, X + 16, Y + 16, 20, 18, ['#454a6c', '#575d84', '#6a719c']);
+            R(X + 4 + (hs(x, y) * 10 | 0), Y + 10, 4, 2, '#8a92bd')
+          };
+          obst = (x, y) => {
+            const cx = x * 32 + 16, cy = y * 32 + 16;
+            sh(cx, cy + 13, 14);
+            if ((x + y) % 2) {
+              g.fillStyle = 'rgba(120,230,255,.18)';
+              g.beginPath();
+              g.arc(cx, cy, 24, 0, 7);
+              g.fill();
+              poly([[cx - 10, cy + 13], [cx - 7, cy - 5], [cx - 3, cy + 13]], '#3aa8cc');
+              poly([[cx - 4, cy + 13], [cx + 1, cy - 17], [cx + 7, cy + 13]], '#7fe6f5');
+              poly([[cx + 3, cy + 13], [cx + 9, cy - 3], [cx + 12, cy + 13]], '#4fc3e0');
+              R(cx, cy - 12, 2, 10, '#e8fdff')
+            } else {
+              poly([[cx - 11, cy + 13], [cx - 2, cy - 16], [cx + 3, cy - 12], [cx + 11, cy + 13]], '#4f5578');
+              poly([[cx - 11, cy + 13], [cx - 2, cy - 16], [cx + 1, cy + 13]], '#3c4160');
+              poly([[cx - 2, cy - 16], [cx + 3, cy - 12], [cx + 1, cy - 2]], '#7b83ad')
+            }
+          }
+        }
+        for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (x == 0 || x == 9 || y == 0 || y == 13) wall(x, y);
+        [...curObs].sort((a, b) => a[1] - b[1]).forEach(([x, y]) => obst(x, y));
+        const gr = g.createRadialGradient(160, 224, 100, 160, 224, 290);
+        gr.addColorStop(0, 'rgba(0,0,0,0)');
+        gr.addColorStop(1, `rgba(0,0,0,${{ forest: .22, ruins: .2, cave: .5 }[th]})`);
+        g.fillStyle = gr;
+        g.fillRect(0, 0, 320, 448);
+        return RC[key] = c
+      }
+
+      function chase(x, y) {
+        if (!(CI.complete && CI.naturalWidth)) return pikachu(x, y);
+        let px = x * tile, py = y * tile;
+        ctx.fillStyle = 'rgba(0,0,0,.25)';
+        ctx.beginPath();
+        ctx.ellipse(px + 16, py + 29, 10, 4, 0, 0, 7);
+        ctx.fill();
+        ctx.drawImage(CI, (moving ? (stepCt % 2 ? 1 : 3) : 0) * 64, lastDir * 64, 64, 64, px - 12, py - 20, 56, 56)
+      }
+
+      function pikachu(x, y) {
+        let px = x * tile, py = y * tile;
+        ctx.fillStyle = 'rgba(0,0,0,.2)';
+        ctx.fillRect(px + 8, py + 26, 17, 4);
+        ctx.fillStyle = '#f6d64b';
+        ctx.fillRect(px + 9, py + 9, 15, 15);
+        ctx.fillRect(px + 7, py + 3, 5, 9);
+        ctx.fillRect(px + 21, py + 3, 5, 9);
+        ctx.fillStyle = '#332c2b';
+        ctx.fillRect(px + 9, py + 2, 3, 4);
+        ctx.fillRect(px + 22, py + 2, 3, 4);
+        ctx.fillStyle = '#9f4e44';
+        ctx.fillRect(px + 8, py + 17, 4, 4);
+        ctx.fillRect(px + 22, py + 17, 4, 4);
+        ctx.fillStyle = '#785a32';
+        ctx.fillRect(px + 24, py + 19, 7, 4);
+        ctx.fillRect(px + 28, py + 15, 4, 8);
+        ctx.fillStyle = '#4d4638';
+        ctx.fillRect(px + 11, py + 23, 5, 6);
+        ctx.fillRect(px + 20, py + 23, 5, 6);
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let theme = rooms[Math.min(room, 2)].theme;
+        ctx.drawImage(roomCanvas(), 0, 0);
+        ctx.fillStyle = '#f1d78c';
+        ctx.fillRect(4 * tile + 5, 0, 22, 6);
+        if (room < 3) {
+          trainers().forEach(t => {
+            if (!defeated.includes(t.name) && !rooms[room].pair.some(p => p.name === t.name && p.skipped)) pixelTrainer(t.x, t.y, t.name)
+          })
+        }
+        if (room === 3) pixelTrainer(4, 4, 'Aaron');
+        chase(player.x, player.y);
+        $('stage').textContent = d1('stage.' + room);
+        let near = nearby();
+        $('hint').textContent = near ? d1('hint.near', { name: near.name }) : d1('hint.idle');
+      }
+
+      function nearby() {
+        if (room >= 3) return Math.abs(player.x - 4) + Math.abs(player.y - 4) <= 2 ? { name: 'Aaron', x: 4, y: 4 } : null;
+        return trainers().find(t => !defeated.includes(t.name) && Math.abs(player.x - t.x) + Math.abs(player.y - t.y) <= 2) || null
+      }
+
+      function move(dx, dy) {
+        if ($('intro').style.display === 'flex' || $('battle').style.display === 'flex' || $('result').style.display === 'flex' || $('dialogue').style.display === 'block') return;
+        lastDir = dy > 0 ? 0 : dy < 0 ? 3 : dx < 0 ? 1 : 2;
+        draw();
+        let nx = player.x + dx, ny = player.y + dy;
+        if (nx < 1 || nx > 8 || ny < 1 || ny > 12 || blocked.has(`${nx},${ny}`)) return;
+        if (room < 3 && trainers().some(t => t.x === nx && t.y === ny && !defeated.includes(t.name))) return;
+        if (room === 3 && nx === 4 && ny === 4) return;
+        player = { x: nx, y: ny };
+        stepCt++;
+        moving = true;
+        clearTimeout(walkT);
+        walkT = setTimeout(() => {
+          moving = false;
+          draw()
+        }, 170);
+        draw()
+      }
+      let typing = null, tapCb = null, enemyMax = 25;
+
+      function typeIn(el, html, speed = 30) {
+        return new Promise(res => {
+          el.innerHTML = html;
+          const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), ns = [];
+          let n;
+          while (n = w.nextNode()) ns.push([n, n.textContent]);
+          ns.forEach(([n]) => n.textContent = '');
+          const total = ns.reduce((a, [, t]) => a + t.length, 0);
+          let i = 0;
+          const show = k => {
+            let l = k;
+            ns.forEach(([n, t]) => {
+              n.textContent = t.slice(0, Math.max(0, Math.min(t.length, l)));
+              l -= t.length
+            })
+          };
+          const done = () => {
+            clearInterval(iv);
+            show(total);
+            typing = null;
+            res()
+          };
+          const iv = setInterval(() => {
+            show(++i);
+            if (i >= total) done()
+          }, speed);
+          typing = done
+        })
+      }
+
+      function say(html, button, callback) {
+        const pages = html.split('|');
+        let i = 0, d = $('dialogue');
+        d.innerHTML = '<div id="dialogueText"></div><div id="dialogueArrow" style="visibility:hidden">▼</div>';
+        d.style.display = 'block';
+        const show = () => {
+          $('dialogueArrow').style.visibility = 'hidden';
+          typeIn($('dialogueText'), pages[i]).then(() => {
+            $('dialogueArrow').style.visibility = 'visible'
+          })
+        };
+        show();
+        d.onclick = () => {
+          if (typing) {
+            typing();
+            return
+          }
+          if (++i < pages.length) {
+            show();
+            return
+          }
+          d.style.display = 'none';
+          d.onclick = null;
+          if (callback) callback();
+          draw()
+        }
+      }
+
+      function interact() {
+        if ($('battle').style.display === 'flex' || $('result').style.display === 'flex') return;
+        if ($('dialogue').style.display === 'block') {
+          $('dialogue').click();
+          return
+        }
+        let t = nearby();
+        if (!t) return;
+        const sp = k => dl(k).map(p => `<b>${t.name}:</b> ${p}`).join('|');
+        if (t.name === 'Aaron') {
+          say(sp('trainer.Aaron'), '', () => startBattle({ name: 'Aaron', pokemon: 'Charizard', id: 6, level: 20,
+             type: 'FLYING', gender: 'M' }));
+          return
+        }
+        say(sp('trainer.' + t.name), '', () => startBattle(t))
+      }
+      const SZ = { 1: .27, 252: .31, 7: .30, 258: .27, 4: .33, 255: .28, 149: .46, 6: .43, 25: .27 };
+      const sleep = ms => new Promise(r => setTimeout(r, ms)), bt = $('battleText');
+      const MOVES = { thunderbolt: { n: 'THUNDERBOLT', t: 'ELECTRIC', d: 12 }, quickattack: { n: 'QUICK ATTACK',
+         t: 'NORMAL', d: 9 }, irontail: { n: 'IRON TAIL', t: 'STEEL', d: 11 }, tailwhip: { n: 'TAIL WHIP', t: 'NORMAL',
+         d: 0 } };
+      const CHART = { ELECTRIC: { WATER: 2, GRASS: .5, DRAGON: .5, FLYING: 2 }, STEEL: { FIRE: .5, WATER: .5 } };
+      const FOE = { Charizard: 'FLAMETHROWER', Bulbasaur: 'RAZOR LEAF', Treecko: 'ABSORB', Squirtle: 'WATER GUN',
+         Mudkip: 'WATER GUN', Charmander: 'EMBER', Torchic: 'EMBER' };
+
+      function waitTap(ms) {
+        return new Promise(r => {
+          const t = setTimeout(f, ms);
+
+          function f() {
+            clearTimeout(t);
+            tapCb = null;
+            r()
+          }
+          tapCb = f
+        })
+      }
+      $('battleBottom').addEventListener('click', () => {
+        if (typing) typing();
+        else if (tapCb) tapCb()
+      });
+      async function bsay(h, w = 800) {
+        $('moveGrid').style.display = 'none';
+        bt.style.display = 'block';
+        await typeIn(bt, h);
+        await waitTap(w)
+      }
+
+      function pickMove() {
+        return new Promise(r => {
+          bt.style.display = 'none';
+          const g = $('moveGrid');
+          g.style.display = 'grid';
+          const bs = g.querySelectorAll('.move');
+          bs.forEach(b => {
+            b.onpointerenter = () => bs.forEach(x => x.classList.toggle('active', x === b));
+            b.onclick = () => {
+              g.style.display = 'none';
+              r(b.dataset.move)
+            }
+          })
+        })
+      }
+      const hit = e => {
+        e.classList.remove('hit');
+        void e.offsetWidth;
+        e.classList.add('hit')
+      };
+      const effTxt = m => m > 1 ? d1('battle.superEffective') : m < 1 ? d1('battle.notVeryEffective') : d1('battle.effective');
+
+      function updateHP() {
+        const p = playerHP / 40, e = enemyHP / enemyMax, col = v => v > .5 ? '#59ce88' : v > .2 ? '#f8c830' : '#e84830';
+        $('playerHP').style.width = p * 100 + '%';
+        $('playerHP').style.background = col(p);
+        $('enemyHP').style.width = e * 100 + '%';
+        $('enemyHP').style.background = col(e);
+        $('hpNumbers').textContent = `${playerHP} / 40`
+      }
+      async function startBattle(t) {
+        currentEnemy = t;
+        const boss = t.name === 'Aaron', P = t.pokemon.toUpperCase(), th = rooms[Math.min(room, 2)].theme, es = $('enemySprite'),
+           ps = $('playerSprite');
+        enemyMax = boss ? 32 : 25;
+        playerHP = 40;
+        enemyHP = enemyMax;
+        let whip = 0;
+        $('battlefield').style.background = `url(assets/backgrounds/${th}.png) center/cover,url(${bgURL(th)}) center/100% 100%`;
+        const pc = { forest: ['#78c850', '#a8e070'], ruins: ['#d0b878', '#ecd8a0'], cave: ['#8c9cc0', '#b4c4e4'] }[th];
+        [$('enemyPlatform'), $('playerPlatform')].forEach(p => {
+          p.style.background = pc[0];
+          p.style.borderColor = pc[1]
+        });
+        ['enemySprite', 'playerSprite'].forEach(i => $(i).className = 'sprite hidden');
+        ['enemyTrainer', 'playerTrainer'].forEach(i => $(i).className = 'sprite');
+        $('enemyStatus').classList.add('hide');
+        $('playerStatus').classList.add('hide');
+        {
+          const pt = $('playerTrainer');
+          pt.onerror = () => {
+            pt.onerror = null;
+            pt.src = trCanvas('Chase', 1).toDataURL()
+          };
+          pt.src = 'assets/trainers/Chase.png'
+        }
+        const setP = (im, id, side) => {
+          im.style.height = (SZ[id] || .3) * (side === 'front' ? .85 : 1) * 100 + '%';
+          im.style.width = 'auto';
+          im.onerror = function () {
+            this.onerror = null;
+            this.src = REMOTE + side + '/' + id + '.png'
+          };
+          im.src = pokemonBase + side + '/' + id + '.png'
+        };
+        if (t.id) setP(es, t.id, 'front');
+        setP(ps, 25, 'back');
+        const et = $('enemyTrainer');
+        et.onerror = () => {
+          et.onerror = null;
+          et.src = trCanvas(t.name).toDataURL()
+        };
+        et.src = `assets/trainers/${t.name}.png`;
+        $('enemyName').innerHTML = `${P} <b class="gender">${t.gender === 'F' ? '♀' : '♂'}</b>`;
+        $('enemyLevel').textContent = `Lv. ${t.level}`;
+        updateHP();
+        $('battle').style.display = 'flex';
+        await bsay(d1('battle.wants', { trainer: t.name }));
+        $('enemyTrainer').classList.add('offR');
+        await sleep(600);
+        if (t.id) es.classList.remove('hidden');
+        $('enemyStatus').classList.remove('hide');
+        await bsay(d1('battle.sentOut', { trainer: t.name, pokemon: P }));
+        $('playerTrainer').classList.add('offL');
+        await sleep(600);
+        ps.classList.remove('hidden');
+        $('playerStatus').classList.remove('hide');
+        await bsay(d1('battle.go'));
+        while (true) {
+          const m = await pickMove(), d = MOVES[m];
+          await bsay(d1('battle.playerUsed', { move: d.n }), 400);
+          if (d.d) {
+            const mu = (CHART[d.t] || {})[t.type] ?? 1, dmg = Math.max(1, Math.round(d.d * mu)) + whip * 2;
+            hit(es);
+            enemyHP = Math.max(0, enemyHP - dmg);
+            updateHP();
+            await sleep(800);
+            await bsay(effTxt(mu), 600)
+          } else {
+            whip++;
+            await bsay(d1('battle.statFell', { pokemon: P }))
+          }
+          if (enemyHP <= 0) {
+            es.classList.add('faint');
+            await sleep(700);
+            await bsay(d1('battle.fainted', { trainer: t.name, pokemon: P }));
+            break
+          }
+          await bsay(d1('battle.foeUsed', { pokemon: P, move: FOE[t.pokemon] }), 400);
+          hit(ps);
+          playerHP = Math.max(1, playerHP - (boss ? 7 : 4));
+          updateHP();
+          await sleep(800);
+          await bsay(effTxt(1), 600)
+        }
+        await bsay(d1('battle.won', { trainer: t.name }));
+        finishBattle()
+      }
+
+      function finishBattle() {
+        $('battle').style.display = 'none';
+        if (currentEnemy.name === 'Aaron') {
+          $('resultHeading').textContent = d1('final.heading');
+          $('resultCopy').innerHTML = dc('final.text');
+          $('resultButton').textContent = d1('final.button');
+          $('resultButton').onclick = () => {
+            $('result').style.display = 'none';
+            say(dl('final.end').join('|'), 'THE END')
+          };
+        } else {
+          defeated.push(currentEnemy.name);
+          completed++;
+          let other = rooms[room].pair.find(p => p.name !== currentEnemy.name);
+          $('resultHeading').textContent = d1('victory.heading');
+          $('resultCopy').innerHTML = dc('victory.text', { trainer: currentEnemy.name, other: other.name });
+          $('resultButton').textContent = d1('victory.button');
+          $('resultButton').onclick = () => {
+            $('result').style.display = 'none';
+            room++;
+            player = { x: 4, y: 11 };
+            if (room < 3) makeLayout();
+            draw();
+            say(dl(room === 3 ? 'afterRoom.final' : 'afterRoom.next', { done: completed }).join('|'));
+          };
+        }
+        $('result').style.display = 'flex';
+      }
+      $('start').onclick = () => {
+        $('intro').style.display = 'none';
+        makeLayout();
+        draw();
+        say(dl('start').join('|'), d1('start.button'));
+      };
+      {
+        const c = document.querySelector('#intro .card');
+        c.querySelector('h1').textContent = d1('intro.title');
+        c.querySelector('h2').textContent = d1('intro.subtitle');
+        c.querySelector('.sub').textContent = d1('intro.help');
+        $('start').textContent = d1('intro.button');
+        $('interact').textContent = d1('button.interact');
+        $('title').textContent = d1('header.title');
+        {
+          const L = dl('partner.label');
+          $('partnerLabel').innerHTML = L[0] + '<b>' + (L[1] || '') + '</b>'
+        }
+        const pi = $('partnerImg');
+        pi.onerror = function () {
+          this.onerror = function () {
+            this.onerror = null;
+            this.src = 'assets/pokemon/back/25.png'
+          };
+          this.src = REMOTE + 'front/25.png'
+        };
+        pi.src = 'assets/pokemon/front/25.png'
+      }
+      $('interact').onclick = interact;
+      const dirs = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+      Object.keys(dirs).forEach(d => $(d).addEventListener('pointerdown', e => {
+        e.preventDefault();
+        move(...dirs[d])
+      }));
+      let sx = 0, sy = 0, swipe = false;
+      canvas.addEventListener('pointerdown', e => {
+        sx = e.clientX;
+        sy = e.clientY;
+        swipe = true
+      });
+      canvas.addEventListener('pointerup', e => {
+        if (!swipe) return;
+        swipe = false;
+        let dx = e.clientX - sx, dy = e.clientY - sy;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) > 12) {
+          if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 1 : -1, 0);
+          else move(0, dy > 0 ? 1 : -1)
+        } else interact()
+      });
+      window.addEventListener('keydown', e => {
+        let m = { ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1,
+           0], d: [1, 0] };
+        if (m[e.key]) {
+          e.preventDefault();
+          move(...m[e.key])
+        }
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          interact()
+        }
+      });
+      makeLayout();
+      draw();
+    })();
+  </script>
+</body></html>
