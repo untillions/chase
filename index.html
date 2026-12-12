@@ -672,7 +672,7 @@
   #enemySprite {
     top: auto;
     bottom: 51%;
-    right: 11%;
+    right: calc(11% + 16px);
     width: auto;
     max-width: 42%;
     object-position: center bottom;
@@ -774,6 +774,7 @@
       height: 84px;
     }
   }
+    body.inBattle #pad, body.inBattle #interact { opacity: .3; pointer-events: none; filter: grayscale(1); }
   </style>
 </head>
 <body>
@@ -804,6 +805,27 @@
     (() => {
       const $ = id => document.getElementById(id), canvas = $('world'), ctx = canvas.getContext('2d');
       ctx.imageSmoothingEnabled = false;
+      const WALLC = { forest: '#1f4a2b', ruins: '#a07646', cave: '#383c58' };
+      let CV = { k: 1, ox: 0, oy: 0 };
+
+      function fitCanvas() {
+        const r = canvas.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+        const W = Math.max(1, Math.round(r.width * d)), H = Math.max(1, Math.round(r.height * d));
+        if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H }
+        ctx.imageSmoothingEnabled = false;
+        const k = Math.min(W / 320, H / 448);
+        CV = { k, ox: Math.round((W - 320 * k) / 2), oy: Math.round((H - 448 * k) / 2) }
+      }
+
+      // draws a 64px sprite-sheet cell at a whole-number pixel scale so it stays crisp
+      function spriteAt(im, col, row, fx, fy) {
+        const m = Math.max(1, Math.round(CV.k * 0.875));
+        const dx = Math.round(CV.ox + fx * CV.k - 32 * m), dy = Math.round(CV.oy + fy * CV.k - 58 * m);
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(im, col * 64, row * 64, 64, 64, dx, dy, 64 * m, 64 * m);
+        ctx.restore()
+      }
       const rooms = [{ name: 'FOREST ENTRANCE', theme: 'forest', pair: [{ name: 'Lori', pokemon: 'Bulbasaur', id: 1,
          type: 'GRASS', level: 10, gender: 'F' }, { name: 'Andi', pokemon: 'Treecko', id: 252, type: 'GRASS', level: 10,
          gender: 'M' }] }, { name: 'ANCIENT RUINS', theme: 'ruins', pair: [{ name: 'Granny', pokemon: 'Squirtle',
@@ -823,7 +845,7 @@
       function url(id, side) {
         return pokemonBase + side + '/' + id + '.png'
       }
-      const DL = window.DIALOGUE || {}, fmt = (t, v = {}) => t.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'),
+      const DL = Object.assign({ 'battle.usedItem': ['Chase used {item}!'], 'battle.healed': ["{pokemon}'s HP was restored!"], 'item.potion': ['POTION'], 'item.superpotion': ['SUPER POTION'] }, window.DIALOGUE || {}), fmt = (t, v = {}) => t.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'),
          dl = (k, v) => (DL[k] || ['[' + k + ']']).map(t => fmt(t, v)), d1 = (k, v) => dl(k, v)[0], dc = (k, v) => dl(k, v).join('<br><br>');
       let curObs = [], RC = {}, lastDir = 0, stepCt = 0, moving = false, walkT = 0;
       const CI = new Image();
@@ -967,7 +989,7 @@
         ctx.beginPath();
         ctx.ellipse(px + 16, py + 29, 10, 4, 0, 0, 7);
         ctx.fill();
-        if (im && im.complete && im.naturalWidth) ctx.drawImage(im, 0, facing(x, y) * 64, 64, 64, px - 12, py - 20, 56, 56);
+        if (im && im.complete && im.naturalWidth) spriteAt(im, 0, facing(x, y), px + 16, py + 31);
         else ctx.drawImage(trCanvas(name), px, py, 32, 32);
         ctx.font = 'bold 8px monospace';
         let w = ctx.measureText(name).width + 8;
@@ -1201,7 +1223,7 @@
         ctx.beginPath();
         ctx.ellipse(px + 16, py + 29, 10, 4, 0, 0, 7);
         ctx.fill();
-        ctx.drawImage(CI, (moving ? (stepCt % 2 ? 1 : 3) : 0) * 64, lastDir * 64, 64, 64, px - 12, py - 20, 56, 56)
+        spriteAt(CI, moving ? (stepCt % 2 ? 1 : 3) : 0, lastDir, px + 16, py + 31)
       }
 
       function pikachu(x, y) {
@@ -1227,8 +1249,12 @@
       }
 
       function draw() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        fitCanvas();
         let theme = rooms[Math.min(room, 2)].theme;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = WALLC[theme];
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.setTransform(CV.k, 0, 0, CV.k, CV.ox, CV.oy);
         ctx.drawImage(roomCanvas(), 0, 0);
         ctx.fillStyle = '#f1d78c';
         ctx.fillRect(4 * tile + 5, 0, 22, 6);
@@ -1243,6 +1269,9 @@
         let near = nearby();
         $('hint').textContent = near ? d1('hint.near', { name: near.name }) : d1('hint.idle');
       }
+
+      window.addEventListener('resize', () => draw());
+      new ResizeObserver(() => draw()).observe($('gameFrame'));
 
       function nearby() {
         if (room >= 3) return Math.abs(player.x - 4) + Math.abs(player.y - 4) <= 2 ? { name: 'Aaron', x: 4, y: 4 } : null;
@@ -1375,12 +1404,23 @@
         await waitTap(w)
       }
 
+      const LOW_HP = 8;
+
       function pickMove() {
         return new Promise(r => {
           bt.style.display = 'none';
           const g = $('moveGrid');
           g.style.display = 'grid';
-          const bs = g.querySelectorAll('.move');
+          const bs = [...g.querySelectorAll('.move')];
+          const items = playerHP <= LOW_HP
+            ? [['potion', d1('item.potion')], ['superpotion', d1('item.superpotion')]]
+            : [['thunderbolt', 'THUNDERBOLT'], ['quickattack', 'QUICK ATTACK'], ['irontail', 'IRON TAIL'], ['tailwhip', 'TAIL WHIP']];
+          bs.forEach((b, i) => {
+            const it = items[i];
+            b.style.display = it ? '' : 'none';
+            if (it) { b.dataset.move = it[0]; b.textContent = it[1] }
+            b.classList.toggle('active', i === 0)
+          });
           bs.forEach(b => {
             b.onpointerenter = () => bs.forEach(x => x.classList.toggle('active', x === b));
             b.onclick = () => {
@@ -1407,6 +1447,7 @@
       }
       async function startBattle(t) {
         currentEnemy = t;
+        document.body.classList.add('inBattle');
         const boss = t.name === 'Aaron', P = t.pokemon.toUpperCase(), th = rooms[Math.min(room, 2)].theme, es = $('enemySprite'),
            ps = $('playerSprite');
         enemyMax = boss ? 32 : 25;
@@ -1464,24 +1505,33 @@
         $('playerStatus').classList.remove('hide');
         await bsay(d1('battle.go'));
         while (true) {
-          const m = await pickMove(), d = MOVES[m];
-          await bsay(d1('battle.playerUsed', { move: d.n }), 400);
-          if (d.d) {
-            const mu = (CHART[d.t] || {})[t.type] ?? 1, dmg = Math.max(1, Math.round(d.d * mu)) + whip * 2;
-            hit(es);
-            enemyHP = Math.max(0, enemyHP - dmg);
+          const m = await pickMove();
+          if (m === 'potion' || m === 'superpotion') {
+            await bsay(d1('battle.usedItem', { item: d1('item.' + m) }), 400);
+            playerHP = m === 'potion' ? Math.min(40, playerHP + 20) : Math.max(playerHP, 30);
             updateHP();
-            await sleep(800);
-            await bsay(effTxt(mu), 600)
-          } else {
-            whip++;
-            await bsay(d1('battle.statFell', { pokemon: P }))
-          }
-          if (enemyHP <= 0) {
-            es.classList.add('faint');
             await sleep(700);
-            await bsay(d1('battle.fainted', { trainer: t.name, pokemon: P }));
-            break
+            await bsay(d1('battle.healed', { pokemon: 'PIKACHU' }), 600)
+          } else {
+            const d = MOVES[m];
+            await bsay(d1('battle.playerUsed', { move: d.n }), 400);
+            if (d.d) {
+              const mu = (CHART[d.t] || {})[t.type] ?? 1, dmg = Math.max(1, Math.round(d.d * mu)) + whip * 2;
+              hit(es);
+              enemyHP = Math.max(0, enemyHP - dmg);
+              updateHP();
+              await sleep(800);
+              await bsay(effTxt(mu), 600)
+            } else {
+              whip++;
+              await bsay(d1('battle.statFell', { pokemon: P }))
+            }
+            if (enemyHP <= 0) {
+              es.classList.add('faint');
+              await sleep(700);
+              await bsay(d1('battle.fainted', { trainer: t.name, pokemon: P }));
+              break
+            }
           }
           await bsay(d1('battle.foeUsed', { pokemon: P, move: FOE[t.pokemon] }), 400);
           hit(ps);
@@ -1495,6 +1545,7 @@
       }
 
       function finishBattle() {
+        document.body.classList.remove('inBattle');
         $('battle').style.display = 'none';
         if (currentEnemy.name === 'Aaron') {
           $('resultHeading').textContent = d1('final.heading');
