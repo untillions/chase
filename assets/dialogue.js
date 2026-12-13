@@ -113,19 +113,18 @@ window.DIALOGUE={
   "VICTORY!"
  ],
  "victory.text": [
-  "**{trainer}** wasn't your Secret Santa!",
-  "Turns out that neither was {other}. Let's keep exploring!"
+  "**{trainer}** wasn't your Secret Santa and neither was {other}!",
+  "Let's keep exploring!"
  ],
  "victory.button": [
   "CONTINUE"
  ],
  "afterRoom.next": [
-  "Two new trainers appear.",
-  "Who could be your Santa?"
+  "Two new trainers appear. Who could your Santa be?"
  ],
  "afterRoom.final": [
-  "That leaves only one. The Santa Champion lies ahead.",
-  "Your destiny awaits!"
+  "That leaves only one possible santa.",
+  "The Ultimate Santa Champion lies ahead."
  ],
  "final.heading": [
   "POKÉMON CHAMPION!"

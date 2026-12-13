@@ -1508,7 +1508,7 @@
           const m = await pickMove();
           if (m === 'potion' || m === 'superpotion') {
             await bsay(d1('battle.usedItem', { item: d1('item.' + m) }), 400);
-            playerHP = m === 'potion' ? Math.min(40, playerHP + 20) : Math.max(playerHP, 30);
+            playerHP = m === 'potion' ? Math.min(40, playerHP + 20) : Math.max(playerHP, 40);
             updateHP();
             await sleep(700);
             await bsay(d1('battle.healed', { pokemon: 'PIKACHU' }), 600)
