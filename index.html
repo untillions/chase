@@ -818,12 +818,15 @@
       }
 
       // draws a 64px sprite-sheet cell at a whole-number pixel scale so it stays crisp
-      function spriteAt(im, col, row, fx, fy) {
-        const m = Math.max(1, Math.round(CV.k * 0.875));
+      const SPR_SCALE = { Aaron: .78, Tori: .78 }; // these two sheets are drawn 2x larger and shrunk smoothly in-game
+
+      function spriteAt(im, col, row, fx, fy, f = 1) {
+        const m = Math.max(1, Math.round(CV.k * 0.875)) * f;
         const dx = Math.round(CV.ox + fx * CV.k - 32 * m), dy = Math.round(CV.oy + fy * CV.k - 58 * m);
         ctx.save();
         ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.drawImage(im, col * 64, row * 64, 64, 64, dx, dy, 64 * m, 64 * m);
+        if (f !== 1) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high' }
+        ctx.drawImage(im, col * 64, row * 64, 64, 64, dx, dy, Math.round(64 * m), Math.round(64 * m));
         ctx.restore()
       }
       const rooms = [{ name: 'FOREST ENTRANCE', theme: 'forest', pair: [{ name: 'Lori', pokemon: 'Bulbasaur', id: 1,
@@ -989,7 +992,7 @@
         ctx.beginPath();
         ctx.ellipse(px + 16, py + 29, 10, 4, 0, 0, 7);
         ctx.fill();
-        if (im && im.complete && im.naturalWidth) spriteAt(im, 0, facing(x, y), px + 16, py + 31);
+        if (im && im.complete && im.naturalWidth) spriteAt(im, 0, facing(x, y), px + 16, py + 31, SPR_SCALE[name] || 1);
         else ctx.drawImage(trCanvas(name), px, py, 32, 32);
         ctx.font = 'bold 8px monospace';
         let w = ctx.measureText(name).width + 8;
@@ -1404,7 +1407,17 @@
         await waitTap(w)
       }
 
-      const LOW_HP = 8;
+      // Centers a battle sprite horizontally on its platform circle, whatever the image's width
+      function centerOn(img) {
+        const plat = $(img.id === 'enemySprite' ? 'enemyPlatform' : 'playerPlatform');
+        const w = img.offsetWidth, f = $('battlefield').getBoundingClientRect(), p = plat.getBoundingClientRect();
+        if (!w || !p.width) return;
+        img.style.right = 'auto';
+        img.style.left = (p.left - f.left + p.width / 2 - w / 2) + 'px'
+      }
+      window.addEventListener('resize', () => { centerOn($('enemySprite')); centerOn($('playerSprite')) });
+
+      const LOW_HP = 12;
 
       function pickMove() {
         return new Promise(r => {
@@ -1475,6 +1488,7 @@
         const setP = (im, id, side) => {
           im.style.height = (SZ[id] || .3) * (side === 'front' ? .85 : 1) * 100 + '%';
           im.style.width = 'auto';
+          im.onload = () => centerOn(im);
           im.onerror = function () {
             this.onerror = null;
             this.src = REMOTE + side + '/' + id + '.png'
@@ -1493,14 +1507,18 @@
         $('enemyLevel').textContent = `Lv. ${t.level}`;
         updateHP();
         $('battle').style.display = 'flex';
+        centerOn(es);
+        centerOn(ps);
         await bsay(d1('battle.wants', { trainer: t.name }));
         $('enemyTrainer').classList.add('offR');
         await sleep(600);
+        centerOn(es);
         if (t.id) es.classList.remove('hidden');
         $('enemyStatus').classList.remove('hide');
         await bsay(d1('battle.sentOut', { trainer: t.name, pokemon: P }));
         $('playerTrainer').classList.add('offL');
         await sleep(600);
+        centerOn(ps);
         ps.classList.remove('hidden');
         $('playerStatus').classList.remove('hide');
         await bsay(d1('battle.go'));
@@ -1508,7 +1526,7 @@
           const m = await pickMove();
           if (m === 'potion' || m === 'superpotion') {
             await bsay(d1('battle.usedItem', { item: d1('item.' + m) }), 400);
-            playerHP = m === 'potion' ? Math.min(40, playerHP + 20) : Math.max(playerHP, 40);
+            playerHP = m === 'potion' ? Math.min(40, playerHP + 20) : Math.max(playerHP, 30);
             updateHP();
             await sleep(700);
             await bsay(d1('battle.healed', { pokemon: 'PIKACHU' }), 600)

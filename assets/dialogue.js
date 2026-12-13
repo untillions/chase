@@ -138,7 +138,6 @@ window.DIALOGUE={
   "CELEBRATE"
  ],
  "final.end": [
-  "CONGRATULATIONS, CHASE!",
-  "You solved the mystery and became the champion!"
+  "CONGRATULATIONS, CHASE!"
  ]
 };
